@@ -114,6 +114,7 @@
       clients: [],
       incomeMonths: {},
       receivables: [],
+      debtPayments: [],
     };
   }
 
@@ -126,6 +127,7 @@
     for (const k of ['accounts', 'bills', 'clients']) if (!Array.isArray(s[k])) s[k] = k === 'clients' ? [] : d[k];
     for (const k of ['snapshots', 'billMonths', 'incomeMonths']) if (!s[k] || typeof s[k] !== 'object' || Array.isArray(s[k])) s[k] = {};
     if (!Array.isArray(s.receivables)) s.receivables = [];
+    if (!Array.isArray(s.debtPayments)) s.debtPayments = [];
 
     // 导入的文件可能被手动改过或损坏：只保留形状正确的数据
     const str = (v, max = 80) => String(v == null ? '' : v).slice(0, max);
@@ -146,6 +148,7 @@
       ...(ymOk(b.from) ? { from: b.from } : {}), ...(ymOk(b.until) ? { until: b.until } : {}),
       ...(FX[b.currency] ? { currency: b.currency, fx: num(b.fx != null ? b.fx : b.usd) } : {}),
       ...(typeof b.viaCard === 'string' && /^[\w-]{1,40}$/.test(b.viaCard) ? { viaCard: b.viaCard } : {}),
+      ...(typeof b.debtId === 'string' && /^[\w-]{1,40}$/.test(b.debtId) ? { debtId: b.debtId } : {}),
     }));
     s.clients = s.clients.filter(okId).map((c) => ({
       id: c.id, name: str(c.name), amount: num(c.amount), dueDay: day(c.dueDay, 28), domain: domain(c.domain),
@@ -156,6 +159,9 @@
     const startYm = (firstDate || ymd(new Date())).slice(0, 7);
     for (const b of s.bills) if (!b.from) b.from = startYm;
     const dOk = (v) => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v);
+    s.debtPayments = s.debtPayments.filter(okId).filter((p) => typeof p.acct === 'string' && dOk(p.date)).map((p) => ({
+      id: p.id, acct: p.acct, amount: num(p.amount), date: p.date, ...(typeof p.billId === 'string' ? { billId: p.billId } : {}),
+    }));
     s.receivables = s.receivables.filter(okId).map((r) => ({
       id: r.id, name: str(r.name), amount: num(r.amount), kind: r.kind === 'loan' ? 'loan' : 'job',
       ...(dOk(r.due) ? { due: r.due } : {}), ...(dOk(r.paidOn) ? { paidOn: r.paidOn } : {}), ...(dOk(r.added) ? { added: r.added } : {}),
@@ -171,7 +177,8 @@
         if (!/^\d{4}-\d{2}$/.test(ym) || !recs || typeof recs !== 'object') { delete s[k][ym]; continue; }
         for (const [id, r] of Object.entries(recs)) {
           if (!r || typeof r !== 'object') { delete recs[id]; continue; }
-          recs[id] = { paid: !!r.paid, ...(typeof r.amount === 'number' && Number.isFinite(r.amount) ? { amount: r.amount } : {}) };
+          recs[id] = { paid: !!r.paid, ...(typeof r.amount === 'number' && Number.isFinite(r.amount) ? { amount: r.amount } : {}),
+            ...(r.applied && typeof r.applied === 'object' && typeof r.applied.acct === 'string' ? { applied: { acct: r.applied.acct, amount: num(r.applied.amount), date: String(r.applied.date || ''), ...(typeof r.applied.log === 'string' ? { log: r.applied.log } : {}) } } : {}) };
         }
       }
     }
@@ -181,6 +188,7 @@
     st.billRemindDays = Math.min(15, Math.max(0, parseInt(st.billRemindDays, 10) || 0));
     st.reminderEnabled = !!st.reminderEnabled;
     st.hideAmounts = !!st.hideAmounts;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(st.debtsCheckedOn || '')) delete st.debtsCheckedOn;
     st.showTips = st.showTips !== false;
     for (const [c, f] of Object.entries(FX)) st[f.key] = num(st[f.key]) > 0 ? num(st[f.key]) : f.dflt;
     st.debtPresetsApplied = !!st.debtPresetsApplied;
@@ -196,12 +204,82 @@
   /* ---------- 余额计算 ---------- */
   const snapshotDates = (state) => Object.keys(state.snapshots).sort();
 
+  /**
+   * 某天的余额。如果是最近一次记录，再扣掉之后在「开销」打勾付掉的还款，
+   * 这样负债不用每天自己填，也会跟着往下走。
+   */
+  function balancesOf(state, date) {
+    const snap = state.snapshots[date];
+    if (!snap) return {};
+    const dates = snapshotDates(state);
+    if (date !== dates[dates.length - 1] || !(state.debtPayments || []).length) return snap.balances;
+    const out = Object.assign({}, snap.balances);
+    for (const p of state.debtPayments) {
+      if (p.date > date && p.acct in out) out[p.acct] = Math.max(0, Math.round(((Number(out[p.acct]) || 0) - p.amount) * 100) / 100);
+    }
+    return out;
+  }
+
+  /** 在「开销」里打勾 / 取消打勾一笔还款：自动从对应的负债里扣掉 / 加回去 */
+  function setBillPaid(state, bill, ym, paid, amount, today) {
+    const m = state.billMonths[ym] || (state.billMonths[ym] = {});
+    const rec = m[bill.id] || (m[bill.id] = {});
+    if (!!rec.paid === !!paid) return null;
+    rec.paid = !!paid;
+    const acc = bill.debtId && state.accounts.find((a) => a.id === bill.debtId && !a.deleted);
+    if (paid && acc && amount > 0) {
+      const dates = snapshotDates(state);
+      const latest = dates[dates.length - 1];
+      if (latest && latest >= today) {
+        // 今天已经记录过：直接改今天的数字
+        const bal = state.snapshots[latest].balances;
+        bal[acc.id] = Math.max(0, Math.round(((Number(bal[acc.id]) || 0) - amount) * 100) / 100);
+        rec.applied = { acct: acc.id, amount, date: latest };
+      } else {
+        const p = { id: uid(), acct: acc.id, amount, date: today, billId: bill.id };
+        state.debtPayments.push(p);
+        rec.applied = { acct: acc.id, amount, date: today, log: p.id };
+      }
+      return { acct: acc, amount };
+    }
+    if (!paid && rec.applied) {
+      const ap = rec.applied;
+      delete rec.applied;
+      const i = ap.log ? state.debtPayments.findIndex((p) => p.id === ap.log) : -1;
+      if (i >= 0) state.debtPayments.splice(i, 1);
+      else {
+        // 已经并进某天的记录里了：在最近一次记录里加回去
+        const dates = snapshotDates(state);
+        const latest = dates[dates.length - 1];
+        if (latest && latest >= ap.date) {
+          const bal = state.snapshots[latest].balances;
+          if (ap.acct in bal) bal[ap.acct] = Math.round(((Number(bal[ap.acct]) || 0) + ap.amount) * 100) / 100;
+        }
+      }
+      return { undone: true };
+    }
+    return null;
+  }
+
+  /** 保存了新的一天之后，之前打勾的还款已经算进那天的数字里了 */
+  function absorbDebtPayments(state) {
+    const dates = snapshotDates(state);
+    const latest = dates[dates.length - 1];
+    if (!latest) return;
+    const absorbed = new Set(state.debtPayments.filter((p) => p.date <= latest).map((p) => p.id));
+    state.debtPayments = state.debtPayments.filter((p) => !absorbed.has(p.id));
+    for (const recs of Object.values(state.billMonths)) {
+      for (const r of Object.values(recs)) if (r.applied && r.applied.log && absorbed.has(r.applied.log)) delete r.applied.log;
+    }
+  }
+
   function totalsOf(state, date) {
     const snap = state.snapshots[date];
     const t = { personal: 0, business: 0, fd: 0, stock: 0, epf: 0, debt: 0, total: 0, net: 0 };
     if (!snap) return t;
+    const balances = balancesOf(state, date);
     for (const a of state.accounts) {
-      const v = Number(snap.balances[a.id]) || 0;
+      const v = Number(balances[a.id]) || 0;
       if (t[a.type] === undefined || a.type === 'total' || a.type === 'net') continue;
       t[a.type] += v;
       if (a.type !== 'debt') t.total += v;
@@ -256,7 +334,7 @@
     if (Array.isArray(seed)) {
       // 多份资料依次导入，合计结果
       const res = seed.map((x) => applySeed(state, x, today)).filter(Boolean);
-      return res.length ? res.reduce((a, r) => ({ accounts: a.accounts + r.accounts, bills: a.bills + r.bills, clients: a.clients + r.clients }), { accounts: 0, bills: 0, clients: 0 }) : null;
+      return res.length ? res.reduce((a, r) => ({ accounts: a.accounts + r.accounts, bills: a.bills + r.bills, clients: a.clients + r.clients, links: a.links + (r.links || 0) }), { accounts: 0, bills: 0, clients: 0, links: 0 }) : null;
     }
     if (!seed || !seed.id || state.settings.appliedSeeds.includes(seed.id)) return null;
     const live = () => state.accounts.filter((a) => !a.deleted);
@@ -265,7 +343,7 @@
     const dates = snapshotDates(state);
     // 负债的数字放进最近一次记录（今天记过就是今天），这样下次输入会自动预填
     const target = dates.length ? state.snapshots[dates[dates.length - 1]].balances : (state.seedBalances = state.seedBalances || {});
-    let accounts = 0, bills = 0, clients = 0;
+    let accounts = 0, bills = 0, clients = 0, links = 0;
     for (const s of seed.accounts || []) {
       let acc = findBy(live(), [s.name, ...(s.match || [])]);
       if (!acc) {
@@ -306,6 +384,12 @@
         m[bill.id] = Object.assign(m[bill.id] || {}, { paid: true });
       }
     }
+    // 把还款项目连到对应的负债：打勾付掉时自动扣
+    for (const s of seed.linkDebts || []) {
+      const bill = findBy(state.bills, [s.bill]);
+      const acc = findBy(live(), [s.debt]);
+      if (bill && acc) { bill.debtId = acc.id; links++; }
+    }
     for (const s of seed.clients || []) {
       let c = findBy(state.clients, [s.name, ...(s.match || [])]);
       if (!c) { c = { id: uid(), since: s.since || today.slice(0, 7) }; state.clients.push(c); }
@@ -314,7 +398,7 @@
       clients++;
     }
     state.settings.appliedSeeds.push(seed.id);
-    return { accounts, bills, clients };
+    return { accounts, bills, clients, links };
   }
 
   /** 某天的花费：个人可用现金比上一次记录少了多少（可被手动修正覆盖） */
@@ -428,7 +512,7 @@
 
   g.CF = {
     idbGet, idbSet, uid, ymd, ymOf, parseYmd, addDays, addMonths, diffDays, daysInMonth, dateInMonth,
-    FX, fxRate, TYPES, ASSET_TYPES, DEBT_PRESETS, missingDebtPresets, addDebtPresets, applySeed, spendsViaDebt, billLeft, REPAY_CATS, defaultState, normalize, snapshotDates, totalsOf, prevSnapshotDate, spendOf,
+    FX, fxRate, balancesOf, setBillPaid, absorbDebtPayments, TYPES, ASSET_TYPES, DEBT_PRESETS, missingDebtPresets, addDebtPresets, applySeed, spendsViaDebt, billLeft, REPAY_CATS, defaultState, normalize, snapshotDates, totalsOf, prevSnapshotDate, spendOf,
     billsForMonth, billSummary, dueBills, remindDays, incomeForMonth, overdueIncome, openReceivables, fmt,
   };
 })(self);

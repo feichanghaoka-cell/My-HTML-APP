@@ -380,9 +380,9 @@
 
   /** 总览里的负债卡片：每笔还欠多少、比上次多了还是少了 */
   function debtCard(date, prev) {
-    const debts = state.accounts.filter((a) => a.type === 'debt' && (!a.deleted || Number(state.snapshots[date].balances[a.id])));
+    const now = CF.balancesOf(state, date);
+    const debts = state.accounts.filter((a) => a.type === 'debt' && (!a.deleted || Number(now[a.id])));
     if (!debts.length) return '';
-    const now = state.snapshots[date].balances;
     const before = prev ? state.snapshots[prev].balances : null;
     let total = 0, change = 0;
     const rows = debts.map((a) => {
@@ -504,7 +504,9 @@
     const date = ui.entryDate || today;
     const existing = state.snapshots[date];
     const prev = CF.prevSnapshotDate(state, date);
-    const prevBal = prev ? state.snapshots[prev].balances : {};
+    // 预填用扣过还款的数字；算“花了多少”要和上一次真正的记录比
+    const prevBal = prev ? CF.balancesOf(state, prev) : {};
+    const prevRaw = prev ? state.snapshots[prev].balances : {};
     // 输入到一半切去别的页面再回来，数字还在
     const draft = ui.draft && ui.draft.date === date ? ui.draft.values : null;
     // 还没有任何记录时，用预先帮你填好的负债数字
@@ -537,8 +539,15 @@
           ${assetAccounts.map(entryRow).join('')}
           ${accounts.length ? '' : '<p class="empty">还没有账户，先到设置里添加。</p>'}
         </div>
-        ${debtAccounts.length ? `<h3 class="entry-group">负债 · 填还欠多少</h3>
-        <div class="card entry-list">${debtAccounts.map(entryRow).join('')}</div>` : ''}
+        ${debtAccounts.length ? `<details class="entry-debts" id="entry-debts" ${ui.debtsOpen || !prev ? 'open' : ''}>
+          <summary class="card">
+            <div><strong>负债 · ${debtAccounts.length} 笔</strong>
+            <small>${state.settings.debtsCheckedOn ? `上次核对：${relDay(state.settings.debtsCheckedOn)}` : '还没核对过'} · 平时不用填，在「开销」打勾还款会自动扣</small></div>
+            <span class="chev" aria-hidden="true">›</span>
+          </summary>
+          <div class="card entry-list">${debtAccounts.map(entryRow).join('')}</div>
+          <p class="fine entry-debts-tip">刷了信用卡、用了 SPayLater，或者想对一下银行 App 的时候，再点开更新就好。</p>
+        </details>` : ''}
       </form>
 
       <div class="savebar">
@@ -555,8 +564,8 @@
       for (const a of accounts) {
         const v = parseNum(form.elements[a.id].value) || 0;
         if (a.type !== 'debt') total += v;
-        const had = prev && a.id in prevBal;
-        const d = had ? v - (Number(prevBal[a.id]) || 0) : 0;
+        const had = prev && a.id in prevRaw;
+        const d = had ? v - (Number(prevRaw[a.id]) || 0) : 0;
         // 和总览的每日花费用同一套算法
         if (a.type === 'personal') spent -= d;
         else if (CF.spendsViaDebt(a)) spent += d;
@@ -588,6 +597,10 @@
       const balances = Object.assign({}, existing ? existing.balances : {});
       for (const a of accounts) balances[a.id] = parseNum(form.elements[a.id].value) || 0;
       state.snapshots[date] = { balances, spendOverride: existing && typeof existing.spendOverride === 'number' ? existing.spendOverride : null };
+      CF.absorbDebtPayments(state);
+      const det = $('#entry-debts');
+      if (det && det.open && ui.debtsTouched) state.settings.debtsCheckedOn = date;
+      ui.debtsOpen = false; ui.debtsTouched = false;
       save();
       if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
       ui.entryDate = null;
@@ -596,6 +609,11 @@
       location.hash = '#home';
     };
     $('#entry-date').onchange = (e) => { ui.entryDate = e.target.value || today; ui.draft = null; renderEntry(); };
+    const det = $('#entry-debts');
+    if (det) {
+      det.addEventListener('toggle', () => { ui.debtsOpen = det.open; if (det.open) haptic(); });
+      det.addEventListener('input', () => { ui.debtsTouched = true; });
+    }
     recalc();
   }
 
@@ -632,7 +650,7 @@
         <button type="button" class="row-body" data-edit="${r.bill.id}">
           ${logo(r.bill.name, r.bill.domain)}
           <div class="row-main"><strong>${esc(r.bill.name)}</strong>
-            <small>每月 ${r.bill.day} 日 · ${(() => { const n = CF.billLeft(r.bill, ym); return n ? `还剩 ${n} 期` : esc(r.bill.category || '其他'); })()}${cardName(r.bill) ? ` · 刷 ${esc(cardName(r.bill))}` : ''} ${status}</small></div>
+            <small>每月 ${r.bill.day} 日 · ${(() => { const n = CF.billLeft(r.bill, ym); return n ? `还剩 ${n} 期` : esc(r.bill.category || '其他'); })()}${cardName(r.bill) ? ` · 刷 ${esc(cardName(r.bill))}` : ''}${r.bill.debtId ? ' · 自动扣负债' : ''} ${status}</small></div>
           <div class="row-amt ${r.amount ? '' : 'zero'}">${r.amount ? 'RM ' + fmt(r.amount) : '填金额'}${CF.FX[r.bill.currency] && !r.customAmount ? `<small>≈ ${CF.FX[r.bill.currency].sym} ${fmt(r.bill.fx)}</small>` : r.customAmount && (r.bill.amount || r.bill.fx) ? '<small>本月调整</small>' : ''}</div>
         </button></li>`;
     };
@@ -663,10 +681,13 @@
 
     bindMonthNav('billsYm');
     $$('[data-pay]').forEach((b) => (b.onclick = () => {
-      const m = state.billMonths[ym] || (state.billMonths[ym] = {});
-      const rec = m[b.dataset.pay] || (m[b.dataset.pay] = {});
-      rec.paid = !rec.paid;
+      const bill = state.bills.find((x) => x.id === b.dataset.pay);
+      const row = sum.rows.find((r) => r.bill.id === bill.id);
+      const wasPaid = !!(state.billMonths[ym] && state.billMonths[ym][bill.id] && state.billMonths[ym][bill.id].paid);
+      const res = CF.setBillPaid(state, bill, ym, !wasPaid, row ? row.amount : 0, todayStr());
       haptic();
+      if (res && res.acct) toast(`${res.acct.name} 少欠 RM ${fmt(res.amount)} ✓`);
+      else if (res && res.undone) toast('已取消，负债加回去了');
       save(); render();
     }));
     $$('[data-edit]').forEach((b) => (b.onclick = () => editBill(b.dataset.edit, ym)));
@@ -693,6 +714,9 @@
         { key: 'viaCard', label: '用哪张信用卡付？', type: 'select', value: bill.viaCard || '',
           options: [{ value: '', label: '不是信用卡（现金 / 银行自动扣账）' }, ...state.accounts.filter((a) => a.type === 'debt' && !a.deleted).map((a) => ({ value: a.id, label: a.name }))],
           hint: '刷卡付的不会马上用到现金，所以不会从“真正可用的钱”里扣掉。' },
+        { key: 'debtId', label: '这是还哪一笔负债？', type: 'select', value: bill.debtId || '',
+          options: [{ value: '', label: '不是还债（普通开销）' }, ...state.accounts.filter((a) => a.type === 'debt' && !a.deleted).map((a) => ({ value: a.id, label: a.name }))],
+          hint: '选了之后，每次打勾付掉，就会自动从那笔负债里扣掉，不用自己改。' },
       ],
       onSave: (v) => {
         if (!v.name.trim()) { toast('请填写名称'); return false; }
@@ -704,6 +728,7 @@
         delete bill.usd;
         if (CF.FX[v.currency]) Object.assign(data, { currency: v.currency, fx: data.amount, amount: 0 }); else { delete bill.currency; delete bill.fx; }
         if (v.viaCard) data.viaCard = v.viaCard; else delete bill.viaCard;
+        if (v.debtId) data.debtId = v.debtId; else delete bill.debtId;
         if (id) {
           Object.assign(bill, data);
           const m = state.billMonths[ym] || (state.billMonths[ym] = {});
@@ -933,7 +958,7 @@
             </div></li>`;
         }).join('')}</ul>
         <button type="button" class="btn add" id="add-acc">＋ 添加账户</button>
-        ${CF.missingDebtPresets(state).length ? `<button type="button" class="btn add" id="add-debts">＋ 一键添加常用负债（${CF.missingDebtPresets(state).map((p) => esc(p.name)).join('、')}）</button>` : ''}
+        ${!state.settings.debtPresetsApplied && CF.missingDebtPresets(state).length ? `<button type="button" class="btn add" id="add-debts">＋ 一键添加常用负债（${CF.missingDebtPresets(state).map((p) => esc(p.name)).join('、')}）</button>` : ''}
       </section>
 
       <section class="card">
@@ -1250,6 +1275,7 @@
     if (seeded) {
       await save();
       const parts = [seeded.accounts && `${seeded.accounts} 个账户`, seeded.bills && `${seeded.bills} 项开销`, seeded.clients && `${seeded.clients} 个客户`].filter(Boolean);
+      if (seeded.links) parts.push(`${seeded.links} 项还款会自动扣负债`);
       if (parts.length) setTimeout(() => toast(`已填好 ${parts.join('、')}`), 900);
     }
     ui.masked = !!state.settings.hideAmounts;

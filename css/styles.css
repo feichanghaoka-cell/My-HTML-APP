@@ -153,6 +153,16 @@ main.enter { animation: page-in .28s ease-out both; }
 .bad-text { color: var(--bad); font-weight: 600; }
 .good-text { color: var(--good); font-weight: 600; }
 .entry-form { display: flex; flex-direction: column; gap: 10px; }
+.entry-debts { display: flex; flex-direction: column; gap: 10px; }
+.entry-debts summary { list-style: none; display: flex; align-items: center; gap: 12px; cursor: pointer; }
+.entry-debts summary::-webkit-details-marker { display: none; }
+.entry-debts summary div { flex: 1; display: flex; flex-direction: column; gap: 2px; }
+.entry-debts summary strong { font-size: 16px; font-weight: 600; }
+.entry-debts summary small { font-size: 12.500px; color: var(--ink-2); }
+.entry-debts .chev { font-size: 24px; color: var(--ink-3); transition: transform .3s var(--spring); }
+.entry-debts[open] .chev { transform: rotate(90deg); }
+.entry-debts[open] > .entry-list { animation: page-in .3s ease-out both; }
+.entry-debts-tip { margin: 0 4px; }
 .entry-group { font-size: 13px; font-weight: 600; color: var(--ink-2); padding: 6px 16px 0; }
 .btn.add + .btn.add { margin-top: 0; }
 

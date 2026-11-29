@@ -52,7 +52,7 @@
     if (!dates.length) return out;
     const latest = dates[dates.length - 1];
     const t = CF.totalsOf(state, latest);
-    const bal = state.snapshots[latest].balances;
+    const bal = CF.balancesOf(state, latest);
     const money = (n) => 'RM ' + fmt(n);
     const debts = state.accounts.filter((a) => a.type === 'debt' && (Number(bal[a.id]) || 0) > 0);
     const kindSum = (k) => debts.filter((a) => debtKind(a) === k).reduce((x, a) => x + (Number(bal[a.id]) || 0), 0);
@@ -123,6 +123,17 @@
     if (t.total > 0 && t.debt / t.total > 0.5) {
       out.push({ level: 'tip', icon: '⚖️', title: `负债率 ${((t.debt / t.total) * 100).toFixed(0)}%`,
         text: '负债超过资产的一半。不用焦虑，车贷这类长期贷款本来就会让比例偏高；重点是每个月都比上个月低一点。' });
+    }
+
+    // 5b. 负债太久没核对
+    const debtAccts = state.accounts.filter((a) => a.type === 'debt' && !a.deleted);
+    if (debtAccts.length) {
+      const checked = state.settings.debtsCheckedOn || dates[0];
+      const days = CF.diffDays(checked, today);
+      if (days >= 14) {
+        out.push({ level: 'tip', icon: '🔎', title: `负债 ${days} 天没核对了`,
+          text: '还款在「开销」打勾会自动扣，但刷卡、新的分期要你自己更新。抽 2 分钟打开银行 App，到「记录」页点开负债对一下就好。' });
+      }
     }
 
     // 6. 刚还清的负债
