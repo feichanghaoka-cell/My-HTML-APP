@@ -69,8 +69,8 @@ input.switch::after { content: ""; position: absolute; top: 2px; left: 2px; widt
 input.switch:checked { background: var(--green); }
 input.switch:checked::after { transform: translateX(20px); }
 
-main.slide-next { animation: slide-next .38s var(--spring) both; }
-main.slide-prev { animation: slide-prev .38s var(--spring) both; }
+main.slide-next { animation: slide-next .38s var(--spring) backwards; }
+main.slide-prev { animation: slide-prev .38s var(--spring) backwards; }
 @keyframes slide-next { from { opacity: 0; transform: translateX(56px); } }
 @keyframes slide-prev { from { opacity: 0; transform: translateX(-56px); } }
 
@@ -80,7 +80,7 @@ main.slide-prev { animation: slide-prev .38s var(--spring) both; }
 
 /* ---------- 卡片 ---------- */
 main { display: flex; flex-direction: column; gap: 16px; outline: none; }
-main.enter { animation: page-in .28s ease-out both; }
+main.enter { animation: page-in .28s ease-out backwards; }
 @keyframes page-in { from { opacity: 0; transform: scale(.985); } }
 
 .card { background: var(--card); border-radius: 20px; padding: 16px; }

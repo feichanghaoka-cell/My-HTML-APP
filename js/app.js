@@ -558,6 +558,9 @@
         <button type="submit" form="entry-form" class="btn primary">保存</button>
       </div>`;
 
+    // 保存栏放到页面外层：固定在屏幕底部，不会被页面动画或长度影响
+    $$('body > .savebar').forEach((el) => el.remove());
+    document.body.appendChild($('.savebar', view));
     const form = $('#entry-form');
     const recalc = () => {
       let total = 0, spent = 0;
@@ -1228,6 +1231,7 @@
   }
 
   function render() {
+    $$('body > .savebar').forEach((el) => el.remove());
     Charts.masked = ui.masked;
     document.body.classList.toggle('masked', ui.masked);
     const tab = TABS[ui.tab] ? ui.tab : 'home';
