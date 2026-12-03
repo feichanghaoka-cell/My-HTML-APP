@@ -1280,7 +1280,9 @@
       await save();
       const parts = [seeded.accounts && `${seeded.accounts} 个账户`, seeded.bills && `${seeded.bills} 项开销`, seeded.clients && `${seeded.clients} 个客户`].filter(Boolean);
       if (seeded.links) parts.push(`${seeded.links} 项还款会自动扣负债`);
-      if (parts.length) setTimeout(() => toast(`已填好 ${parts.join('、')}`), 900);
+      // 有说明文字的资料（例如“更新到某天的银行数字”）直接显示说明
+      if (seeded.note) setTimeout(() => toast(seeded.note), 900);
+      else if (parts.length) setTimeout(() => toast(`已填好 ${parts.join('、')}`), 900);
     }
     ui.masked = !!state.settings.hideAmounts;
     $('#eye').onclick = toggleMask;

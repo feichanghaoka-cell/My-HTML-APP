@@ -334,7 +334,7 @@
     if (Array.isArray(seed)) {
       // 多份资料依次导入，合计结果
       const res = seed.map((x) => applySeed(state, x, today)).filter(Boolean);
-      return res.length ? res.reduce((a, r) => ({ accounts: a.accounts + r.accounts, bills: a.bills + r.bills, clients: a.clients + r.clients, links: a.links + (r.links || 0) }), { accounts: 0, bills: 0, clients: 0, links: 0 }) : null;
+      return res.length ? res.reduce((a, r) => ({ accounts: a.accounts + r.accounts, bills: a.bills + r.bills, clients: a.clients + r.clients, links: a.links + (r.links || 0), note: r.note || a.note }), { accounts: 0, bills: 0, clients: 0, links: 0, note: '' }) : null;
     }
     if (!seed || !seed.id || state.settings.appliedSeeds.includes(seed.id)) return null;
     const live = () => state.accounts.filter((a) => !a.deleted);
@@ -352,7 +352,11 @@
         if (firstDeleted < 0) state.accounts.push(acc); else state.accounts.splice(firstDeleted, 0, acc);
       }
       Object.assign(acc, { name: s.name, type: s.type || acc.type, domain: s.domain || acc.domain });
-      if (typeof s.balance === 'number' && !(Number(target[acc.id]) > 0)) target[acc.id] = s.balance;
+      if (typeof s.balance === 'number' && (s.force || !(Number(target[acc.id]) > 0))) {
+        target[acc.id] = s.balance;
+        // 用银行的最新数字盖过去时，之前自动扣的还款已经包含在里面了
+        if (s.force) state.debtPayments = (state.debtPayments || []).filter((p) => p.acct !== acc.id);
+      }
       accounts++;
     }
     for (const s of seed.bills || []) {
@@ -381,9 +385,10 @@
       if (!bill) continue;
       for (const ym of s.months || []) {
         const m = state.billMonths[ym] || (state.billMonths[ym] = {});
-        m[bill.id] = Object.assign(m[bill.id] || {}, { paid: true });
+        m[bill.id] = Object.assign(m[bill.id] || {}, { paid: true }, typeof s.amount === 'number' ? { amount: s.amount } : {});
       }
     }
+    if (seed.checkedOn) state.settings.debtsCheckedOn = seed.checkedOn;
     // 把还款项目连到对应的负债：打勾付掉时自动扣
     for (const s of seed.linkDebts || []) {
       const bill = findBy(state.bills, [s.bill]);
@@ -398,7 +403,7 @@
       clients++;
     }
     state.settings.appliedSeeds.push(seed.id);
-    return { accounts, bills, clients, links };
+    return { accounts, bills, clients, links, note: seed.note || '' };
   }
 
   /** 某天的花费：个人可用现金比上一次记录少了多少（可被手动修正覆盖） */
