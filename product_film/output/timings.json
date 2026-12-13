@@ -1,0 +1,197 @@
+{
+ "fps": 30,
+ "shots": {
+  "reveal": 0,
+  "macro": 90,
+  "macro_b": 135,
+  "wire": 180,
+  "explode": 270,
+  "assemble": 390,
+  "hero": 480,
+  "end": 600
+ },
+ "clicks": [
+  {
+   "part": "DripTray",
+   "frame": 428,
+   "heavy": 0.7
+  },
+  {
+   "part": "DripGrate",
+   "frame": 428,
+   "heavy": 0.4
+  },
+  {
+   "part": "ScalePlates",
+   "frame": 430,
+   "heavy": 0.25
+  },
+  {
+   "part": "Portafilter",
+   "frame": 436,
+   "heavy": 0.5
+  },
+  {
+   "part": "Frame",
+   "frame": 444,
+   "heavy": 0.8
+  },
+  {
+   "part": "BrewBoiler_Group",
+   "frame": 447,
+   "heavy": 0.8
+  },
+  {
+   "part": "Grinder",
+   "frame": 448,
+   "heavy": 0.7
+  },
+  {
+   "part": "SteamBoiler_Pump",
+   "frame": 451,
+   "heavy": 0.8
+  },
+  {
+   "part": "SteamWand",
+   "frame": 448,
+   "heavy": 0.3
+  },
+  {
+   "part": "WaterTank",
+   "frame": 456,
+   "heavy": 0.6
+  },
+  {
+   "part": "Housing",
+   "frame": 464,
+   "heavy": 1.0
+  },
+  {
+   "part": "Display",
+   "frame": 459,
+   "heavy": 0.3
+  },
+  {
+   "part": "Knobs",
+   "frame": 460,
+   "heavy": 0.25
+  },
+  {
+   "part": "CupTray",
+   "frame": 464,
+   "heavy": 0.4
+  },
+  {
+   "part": "Hopper",
+   "frame": 468,
+   "heavy": 0.4
+  },
+  {
+   "part": "HopperLid",
+   "frame": 469,
+   "heavy": 0.2
+  }
+ ],
+ "explode_starts": [
+  {
+   "part": "DripTray",
+   "frame": 303,
+   "heavy": 0.7
+  },
+  {
+   "part": "DripGrate",
+   "frame": 300,
+   "heavy": 0.4
+  },
+  {
+   "part": "ScalePlates",
+   "frame": 298,
+   "heavy": 0.25
+  },
+  {
+   "part": "Portafilter",
+   "frame": 296,
+   "heavy": 0.5
+  },
+  {
+   "part": "Frame",
+   "frame": 294,
+   "heavy": 0.8
+  },
+  {
+   "part": "BrewBoiler_Group",
+   "frame": 292,
+   "heavy": 0.8
+  },
+  {
+   "part": "Grinder",
+   "frame": 290,
+   "heavy": 0.7
+  },
+  {
+   "part": "SteamBoiler_Pump",
+   "frame": 289,
+   "heavy": 0.8
+  },
+  {
+   "part": "SteamWand",
+   "frame": 287,
+   "heavy": 0.3
+  },
+  {
+   "part": "WaterTank",
+   "frame": 285,
+   "heavy": 0.6
+  },
+  {
+   "part": "Housing",
+   "frame": 283,
+   "heavy": 1.0
+  },
+  {
+   "part": "Display",
+   "frame": 281,
+   "heavy": 0.3
+  },
+  {
+   "part": "Knobs",
+   "frame": 280,
+   "heavy": 0.25
+  },
+  {
+   "part": "CupTray",
+   "frame": 278,
+   "heavy": 0.4
+  },
+  {
+   "part": "Hopper",
+   "frame": 276,
+   "heavy": 0.4
+  },
+  {
+   "part": "HopperLid",
+   "frame": 274,
+   "heavy": 0.2
+  }
+ ],
+ "sweep": {
+  "up": [
+   192,
+   248
+  ],
+  "down": [
+   420,
+   476
+  ]
+ },
+ "light_sweeps": [
+  [
+   6,
+   82
+  ],
+  [
+   484,
+   552
+  ]
+ ]
+}
