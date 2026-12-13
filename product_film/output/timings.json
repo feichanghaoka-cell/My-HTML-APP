@@ -12,78 +12,83 @@
  },
  "clicks": [
   {
-   "part": "DripTray",
-   "frame": 428,
-   "heavy": 0.7
-  },
-  {
    "part": "DripGrate",
-   "frame": 428,
+   "frame": 424,
    "heavy": 0.4
   },
   {
-   "part": "ScalePlates",
-   "frame": 430,
+   "part": "Scales",
+   "frame": 425,
+   "heavy": 0.25
+  },
+  {
+   "part": "DosingCup",
+   "frame": 428,
    "heavy": 0.25
   },
   {
    "part": "Portafilter",
-   "frame": 436,
+   "frame": 434,
    "heavy": 0.5
   },
   {
-   "part": "Frame",
-   "frame": 444,
-   "heavy": 0.8
-  },
-  {
    "part": "BrewBoiler_Group",
-   "frame": 447,
+   "frame": 441,
    "heavy": 0.8
   },
   {
-   "part": "Grinder",
-   "frame": 448,
+   "part": "WaterTankBase",
+   "frame": 442,
    "heavy": 0.7
   },
   {
-   "part": "SteamBoiler_Pump",
-   "frame": 451,
-   "heavy": 0.8
-  },
-  {
-   "part": "SteamWand",
-   "frame": 448,
-   "heavy": 0.3
-  },
-  {
    "part": "WaterTank",
-   "frame": 456,
+   "frame": 444,
    "heavy": 0.6
   },
   {
-   "part": "Housing",
-   "frame": 464,
+   "part": "TankLid",
+   "frame": 444,
+   "heavy": 0.3
+  },
+  {
+   "part": "GrinderShell",
+   "frame": 453,
+   "heavy": 0.8
+  },
+  {
+   "part": "SteamShell",
+   "frame": 457,
+   "heavy": 0.9
+  },
+  {
+   "part": "BrewHead",
+   "frame": 461,
    "heavy": 1.0
+  },
+  {
+   "part": "HeadCap",
+   "frame": 457,
+   "heavy": 0.4
   },
   {
    "part": "Display",
    "frame": 459,
+   "heavy": 0.35
+  },
+  {
+   "part": "SteamLid",
+   "frame": 462,
    "heavy": 0.3
   },
   {
-   "part": "Knobs",
-   "frame": 460,
-   "heavy": 0.25
-  },
-  {
-   "part": "CupTray",
-   "frame": 464,
-   "heavy": 0.4
+   "part": "SteamWand",
+   "frame": 465,
+   "heavy": 0.35
   },
   {
    "part": "Hopper",
-   "frame": 468,
+   "frame": 469,
    "heavy": 0.4
   },
   {
@@ -94,74 +99,79 @@
  ],
  "explode_starts": [
   {
-   "part": "DripTray",
-   "frame": 303,
-   "heavy": 0.7
-  },
-  {
    "part": "DripGrate",
-   "frame": 300,
+   "frame": 309,
    "heavy": 0.4
   },
   {
-   "part": "ScalePlates",
-   "frame": 298,
+   "part": "Scales",
+   "frame": 307,
+   "heavy": 0.25
+  },
+  {
+   "part": "DosingCup",
+   "frame": 305,
    "heavy": 0.25
   },
   {
    "part": "Portafilter",
-   "frame": 296,
+   "frame": 303,
    "heavy": 0.5
   },
   {
-   "part": "Frame",
-   "frame": 294,
+   "part": "BrewBoiler_Group",
+   "frame": 300,
    "heavy": 0.8
   },
   {
-   "part": "BrewBoiler_Group",
+   "part": "WaterTankBase",
+   "frame": 298,
+   "heavy": 0.7
+  },
+  {
+   "part": "WaterTank",
+   "frame": 296,
+   "heavy": 0.6
+  },
+  {
+   "part": "TankLid",
+   "frame": 294,
+   "heavy": 0.3
+  },
+  {
+   "part": "GrinderShell",
    "frame": 292,
    "heavy": 0.8
   },
   {
-   "part": "Grinder",
-   "frame": 290,
-   "heavy": 0.7
-  },
-  {
-   "part": "SteamBoiler_Pump",
+   "part": "SteamShell",
    "frame": 289,
-   "heavy": 0.8
+   "heavy": 0.9
   },
   {
-   "part": "SteamWand",
+   "part": "BrewHead",
    "frame": 287,
-   "heavy": 0.3
-  },
-  {
-   "part": "WaterTank",
-   "frame": 285,
-   "heavy": 0.6
-  },
-  {
-   "part": "Housing",
-   "frame": 283,
    "heavy": 1.0
   },
   {
+   "part": "HeadCap",
+   "frame": 285,
+   "heavy": 0.4
+  },
+  {
    "part": "Display",
+   "frame": 283,
+   "heavy": 0.35
+  },
+  {
+   "part": "SteamLid",
    "frame": 281,
    "heavy": 0.3
   },
   {
-   "part": "Knobs",
-   "frame": 280,
-   "heavy": 0.25
-  },
-  {
-   "part": "CupTray",
+   "part": "SteamWand",
    "frame": 278,
-   "heavy": 0.4
+   "heavy": 0.35
   },
   {
    "part": "Hopper",

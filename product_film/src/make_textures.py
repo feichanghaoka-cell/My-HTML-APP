@@ -4,16 +4,6 @@ from PIL import Image, ImageDraw, ImageFont, ImageFilter
 out = sys.argv[1]
 os.makedirs(out, exist_ok=True)
 F = "/usr/share/fonts/opentype/inter/"
-# --- logo: letter-spaced wordmark, transparent bg ---
-W, H = 1536, 256
-im = Image.new("RGBA", (W, H), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
-f = ImageFont.truetype(F + "Inter-Medium.otf", 150)
-txt = "MERAKI"; sp = 70
-ws = [d.textlength(ch, font=f) for ch in txt]; tot = sum(ws) + sp * (len(txt) - 1)
-x = (W - tot) / 2
-for ch, w in zip(txt, ws):
-    d.text((x, H / 2), ch, font=f, fill=(255, 255, 255, 255), anchor="lm"); x += w + sp
-im.save(os.path.join(out, "logo.png"))
 # --- round display UI ---
 S = 1024
 im = Image.new("RGB", (S, S), (0, 0, 0)); d = ImageDraw.Draw(im)

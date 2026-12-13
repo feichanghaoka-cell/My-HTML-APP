@@ -125,11 +125,9 @@ make_mat("chrome", (0.92, 0.92, 0.93), 1.0, 0.06)
 # slotted grate: stainless with dark slots (procedural)
 m, t, b = brushed("grate", (0.70, 0.70, 0.72), 0.3)
 geo = t.nodes.new("ShaderNodeTexCoord"); sp = t.nodes.new("ShaderNodeSeparateXYZ"); L(t, geo.outputs["Object"], sp.inputs[0])
-sx = math_node(t, "SINE", math_node(t, "MULTIPLY", sp.outputs["X"], 2 * math.pi / 0.009))
-slot = math_node(t, "GREATER_THAN", sx, 0.55)
-ymask = math_node(t, "LESS_THAN", math_node(t, "ABSOLUTE", math_node(t, "SINE", math_node(t, "MULTIPLY", sp.outputs["Y"], math.pi / 0.056))), 0.93)
-slot = math_node(t, "MULTIPLY", slot, ymask)
-mx = t.nodes.new("ShaderNodeMix"); mx.data_type = "RGBA"; mx.inputs[6].default_value = (0.70, 0.70, 0.72, 1); mx.inputs[7].default_value = (0.004, 0.004, 0.004, 1)
+sx = math_node(t, "SINE", math_node(t, "MULTIPLY", sp.outputs["X"], 2 * math.pi / 0.0075))
+slot = math_node(t, "GREATER_THAN", sx, 0.5)
+mx = t.nodes.new("ShaderNodeMix"); mx.data_type = "RGBA"; mx.inputs[6].default_value = (0.70, 0.70, 0.72, 1); mx.inputs[7].default_value = (0.02, 0.02, 0.022, 1)
 L(t, slot, mx.inputs[0]); L(t, mx.outputs[2], b.inputs["Base Color"])
 L(t, math_node(t, "SUBTRACT", 1.0, slot), b.inputs["Metallic"])
 make_mat("dark_metal", (0.045, 0.045, 0.05), 1.0, 0.45)
@@ -139,11 +137,16 @@ make_mat("rubber", (0.02, 0.02, 0.02), 0.0, 0.8)
 make_mat("motor", (0.03, 0.03, 0.035), 0.6, 0.4)
 make_mat("brass", (0.78, 0.57, 0.22), 1.0, 0.3)
 make_mat("copper", (0.85, 0.45, 0.28), 1.0, 0.25)
-make_mat("pcb", (0.02, 0.12, 0.06), 0.0, 0.5)
-make_mat("smoked", (0.03, 0.027, 0.024), 0.0, 0.04, 0.40)
+make_mat("scale_top", (0.03, 0.03, 0.032), 0.6, 0.38)
+make_mat("clear", (0.12, 0.12, 0.13), 0.0, 0.03, 0.13)
+m, t, b = make_mat("ribbed_clear", (0.3, 0.31, 0.33), 0.0, 0.06, 0.18)
+tc = t.nodes.new("ShaderNodeTexCoord"); sp = t.nodes.new("ShaderNodeSeparateXYZ"); L(t, tc.outputs["Object"], sp.inputs[0])
+bump_from(t, b, math_node(t, "SINE", math_node(t, "MULTIPLY", sp.outputs["Z"], 2 * math.pi / 0.006)), 0.6, 0.0006)
+m, t, b = make_mat("led", (0.9, 0.9, 0.9), 0.0, 0.3)
+b.inputs["Emission Color"].default_value = (1.0, 0.95, 0.88, 1); b.inputs["Emission Strength"].default_value = 3.0
 # roasted beans
-m, t, b = make_mat("beans", (0.07, 0.032, 0.015), 0.0, 0.55)
-tc = t.nodes.new("ShaderNodeTexCoord"); v = t.nodes.new("ShaderNodeTexVoronoi"); v.inputs["Scale"].default_value = 110
+m, t, b = make_mat("beans", (0.035, 0.014, 0.006), 0.0, 0.5)
+tc = t.nodes.new("ShaderNodeTexCoord"); v = t.nodes.new("ShaderNodeTexVoronoi"); v.inputs["Scale"].default_value = 150
 L(t, tc.outputs["Object"], v.inputs["Vector"]); bump_from(t, b, v.outputs["Distance"], 1.0, 0.004)
 # walnut
 m, t, b = make_mat("walnut", (0.2, 0.1, 0.045), 0.0, 0.42, **{"Coat Weight": 0.25, "Coat Roughness": 0.2})
@@ -155,16 +158,12 @@ mixf = math_node(t, "ADD", math_node(t, "MULTIPLY", w.outputs["Fac"], 0.6), math
 cr = t.nodes.new("ShaderNodeValToRGB"); cr.color_ramp.elements[0].color = (0.035, 0.014, 0.006, 1); cr.color_ramp.elements[1].color = (0.17, 0.075, 0.03, 1)
 L(t, mixf, cr.inputs[0]); L(t, cr.outputs[0], b.inputs["Base Color"]); bump_from(t, b, mixf, 0.15, 0.0003)
 # textured: display + logo
-IMG = {k: bpy.data.images.load(os.path.join(ASSETS, k + ".png")) for k in ("logo", "screen")}
+IMG = {k: bpy.data.images.load(os.path.join(ASSETS, k + ".png")) for k in ("screen",)}
 for im in IMG.values(): im.pack()
 m, t, b = make_mat("screen", (0, 0, 0), 0.0, 0.08, **{"Coat Weight": 1.0, "Coat Roughness": 0.02})
 tx = t.nodes.new("ShaderNodeTexImage"); tx.image = IMG["screen"]
 L(t, tx.outputs["Color"], b.inputs["Emission Color"]); b.inputs["Emission Strength"].default_value = 2.2
 SCREEN_BSDF = b
-m, t, b = make_mat("logo", (0.16, 0.16, 0.165), 0.3, 0.35)
-tx = t.nodes.new("ShaderNodeTexImage"); tx.image = IMG["logo"]; L(t, tx.outputs["Alpha"], b.inputs["Alpha"])
-if hasattr(m, "surface_render_method"): m.surface_render_method = "BLENDED"
-
 # wire material
 wm = bpy.data.materials.new("FX_wire"); wm.use_nodes = True; t = wm.node_tree; t.nodes.clear()
 c = t.nodes.new("ShaderNodeGroup"); c.node_tree = FX_CTRL
@@ -211,14 +210,10 @@ def build_part(part, root):
         elif p["t"] == "sph":
             g = bmesh.ops.create_uvsphere(bm, u_segments=24, v_segments=12, radius=p["r"] * MM, matrix=Matrix.Translation(Vector(p["c"]) * MM))
             for f in {f for v in g["verts"] for f in v.link_faces}: f.material_index = mi(p["mat"]); f.smooth = True
-        elif p["t"] == "decal":
-            c = Vector(p["c"]) * MM; w, h = p["w"] * MM / 2, p["h"] * MM / 2
-            vs = [bm.verts.new(c + Vector(o)) for o in ((-w, 0, -h), (w, 0, -h), (w, 0, h), (-w, 0, h))]
-            f = bm.faces.new(vs); f.material_index = mi(p["mat"])
-            for l, u in zip(f.loops, ((0, 0), (1, 0), (1, 1), (0, 1))): l[uv].uv = u
         elif p["t"] == "disc":
             c = Vector(p["c"]) * MM; r = p["r"] * MM; n = 64
-            vs = [bm.verts.new(c + Vector((r * math.cos(2 * math.pi * i / n), 0, r * math.sin(2 * math.pi * i / n)))) for i in range(n)]
+            up = Vector(p["up"]).normalized(); right = up.cross(Vector(p["n"]).normalized())
+            vs = [bm.verts.new(c + r * (math.cos(2 * math.pi * i / n) * right + math.sin(2 * math.pi * i / n) * up)) for i in range(n)]
             f = bm.faces.new(vs); f.material_index = mi(p["mat"])
             for l, i in zip(f.loops, range(n)): l[uv].uv = (0.5 + 0.5 * math.cos(2 * math.pi * i / n), 0.5 + 0.5 * math.sin(2 * math.pi * i / n))
     bm.normal_update()
@@ -254,7 +249,7 @@ for p in PARTS:
     # explode: outer/top parts leave first; heavy parts move slower
     e0 = S4 + 4 + (nmax - o) * 2.2; e1 = e0 + 34 + 18 * p["heavy"]
     # assemble: inner/lower parts land first
-    a0 = S5 + 6 + o * 3.6; a1 = a0 + 20 + 12 * p["heavy"]
+    a0 = S5 + 6 + o * 3.0; a1 = a0 + 20 + 12 * p["heavy"]
     keys = [(0, 0, "CONSTANT", "AUTO"), (e0, 0, "QUART" if p["heavy"] < 0.6 else "CUBIC", "EASE_IN_OUT"), (e1, 1, "CONSTANT", "AUTO"),
             (a0, 1, "QUART" if p["heavy"] < 0.6 else "CUBIC", "EASE_IN_OUT"), (a1, 0, "CONSTANT", "AUTO")]
     for f, k, _, _ in keys:
@@ -287,27 +282,29 @@ cam_d.dof.aperture_blades = 0
 
 def cam_state(f):
     """returns target(mm), az(deg), el(deg), dist(m), lens, fstop, focus_offset(m), root_yaw(deg)"""
+    C = (0, -10, 205)
     if f < S2:      # hero reveal: close on display -> full product
         t = seg(f, S1, S2 - 1, smoother); tr_ = seg(f, S1, S2 - 1, lambda x: ease_out(x, 2.2))
-        return (lerp(0, 0, t), lerp(-70, 0, t), lerp(292, 205, t)), lerp(-32, 22, t), lerp(6, 11, t), lerp(0.75, 1.9, t), 70, lerp(4.0, 6.3, t), 0, lerp(-46, 0, tr_)
-    if f < S2B:     # macro A: walnut knob -> display
+        return (lerp(10, C[0], t), lerp(-30, C[1], t), lerp(350, C[2], t)), lerp(-38, 20, t), lerp(8, 11, t), lerp(0.75, 1.95, t), 70, lerp(4.0, 6.3, t), 0, lerp(-46, 0, tr_)
+    if f < S2B:     # macro A: grinder chute / hopper -> brew head + display
         t = seg(f, S2, S2B - 1, smooth); fo = lerp(0.07, 0.0, seg(f, S2, S2 + 26, smoother))
-        return (lerp(-128, -8, t), -122, lerp(300, 298, t)), lerp(-24, -6, t), 6, 0.72, 105, 8, fo, 0
-    if f < S3:      # macro B: portafilter / group head / steam wand
-        t = seg(f, S2B, S3 - 1, smooth); fo = lerp(0.0, 0.0, t)
-        return (lerp(-12, 62, t), lerp(-150, -92, t), lerp(162, 168, t)), lerp(48, 26, t), lerp(10, 4, t), 0.74, 105, 8, lerp(-0.05, 0.0, seg(f, S2B, S2B + 24, smoother)), 0
+        return (lerp(-118, 6, t), lerp(-52, -70, t), lerp(215, 318, t)), lerp(-30, -8, t), lerp(6, 10, t), 0.78, 105, 8, fo, 0
+    if f < S3:      # macro B: group head / portafilter / steam wand tip
+        t = seg(f, S2B, S3 - 1, smooth)
+        return (lerp(20, 82, t), lerp(-95, -100, t), lerp(186, 150, t)), lerp(44, 22, t), lerp(9, 4, t), 0.76, 105, 8, lerp(-0.05, 0.0, seg(f, S2B, S2B + 24, smoother)), 0
     if f < S4:      # wireframe transition
         t = seg(f, S3, S4 - 1, smooth)
-        return (0, 0, 205), lerp(26, 12, t), 10, lerp(1.95, 1.85, t), 65, 8, 0, 0
+        return C, lerp(-24, -12, t), 10, lerp(2.0, 1.92, t), 65, 8, 0, 0
+    to = seg(f, S4, S5 + 30, smooth); az_orbit = lerp(-12, 58, to)
     if f < S5:      # explode + orbit
-        t = seg(f, S4, S5 - 1, smoother); to = seg(f, S4, S5 + 30, smooth)
-        return (0, lerp(0, -20, t), lerp(205, 430, t)), lerp(12, -62, to * 1.0), lerp(10, 13, t), lerp(1.85, 2.7, t), 65, 11, 0, 0
+        t = seg(f, S4, S5 - 1, smoother)
+        return (0, lerp(C[1], -20, t), lerp(C[2], 395, t)), az_orbit, lerp(10, 13, t), lerp(1.92, 2.75, t), 65, 11, 0, 0
+    t2 = seg(f, S5 + 30, S6 + 60, smooth)
     if f < S6:      # assembly
-        t = seg(f, S5, S6 - 1, smoother); to = seg(f, S4, S5 + 30, smooth); t2 = seg(f, S5 + 30, S6 + 60, smooth)
-        return (0, lerp(-20, 0, t), lerp(430, 208, t)), lerp(lerp(12, -62, to), -30, t2), lerp(13, 9, t), lerp(2.7, 1.95, t), 65, lerp(11, 6.5, t), 0, 0
-    t = seg(f, S6, S6 + 70, smooth); t2 = seg(f, S5 + 30, S6 + 60, smooth)
-    az6 = lerp(-62, -30, t2)
-    return (0, 0, 208), az6, lerp(9, 8, t), lerp(1.95, 1.8, t), 65, lerp(6.5, 5.6, t), 0, 0
+        t = seg(f, S5, S6 - 1, smoother)
+        return (0, lerp(-20, C[1], t), lerp(395, C[2], t)), lerp(az_orbit, -32, t2), lerp(13, 9, t), lerp(2.75, 2.0, t), 65, lerp(11, 6.5, t), 0, 0
+    t = seg(f, S6, S6 + 70, smooth)
+    return (lerp(C[0], 18, t), C[1], C[2]), lerp(58, -32, t2), lerp(9, 8, t), lerp(2.0, 1.62, t), 65, lerp(6.5, 5.6, t), 0, 0
 
 cuts = {S2 - 1, S2B - 1, S3 - 1}
 for f in range(FRAMES):
@@ -337,10 +334,11 @@ fill = area("Fill", (1.6, -1.2, 0.35), (1.2, 1.2), 10, (0.85, 0.9, 1.0))
 rimL = area("Rim_Left", (-1.1, 1.3, 0.75), (0.25, 1.8), 85, (0.9, 0.95, 1.0))
 rimR = area("Rim_Right", (1.25, 1.1, 0.9), (0.25, 1.8), 75, (1.0, 0.93, 0.85))
 top = area("Top_Strip", (0.0, -0.25, 1.55), (1.8, 0.28), 38)
+over = area("Overhead_Softbox", (0.1, 0.1, 1.9), (2.4, 2.4), 60, aim=(0.1, 0.1, 0))
 sw = area("Sweep_Strip", (-1.6, -1.15, 0.45), (0.22, 1.7), 0, aim=(-1.6, 0, 0.3))
 # light fade-in (reveal)
-for o, e in ((key, 105), (fill, 10), (rimL, 85), (rimR, 75), (top, 38)):
-    ld = o.data; d0 = {key: 22, fill: 30, rimL: 0, rimR: 8, top: 14}[o]
+for o, e in ((key, 92), (fill, 10), (rimL, 85), (rimR, 75), (top, 38), (over, 60)):
+    ld = o.data; d0 = {key: 22, fill: 30, rimL: 0, rimR: 8, top: 14, over: 26}[o]
     ld.energy = 0; ld.keyframe_insert("energy", frame=d0); ld.energy = e; ld.keyframe_insert("energy", frame=d0 + 50)
 # moving sweep strip (reveal + final hero)
 for f0, f1, en in ((6, 82, 90), (S6 + 4, S6 + 72, 70)):

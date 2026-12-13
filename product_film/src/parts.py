@@ -1,6 +1,8 @@
-"""Parametric part definitions for the Meraki espresso machine (units: mm).
+"""Parametric part definitions for the Meraki Gen 2 espresso machine (units: mm).
 Axes: +X right, -Y front (toward user), +Z up.  Origin: centre of footprint on the table.
-Overall envelope 370 x 370 x 415 mm (official spec); everything else is estimated."""
+Official figures: envelope 370 x 370 x 415 mm, display dia 70 mm (2.76 in) tilted 60 deg, 58 mm portafilter,
+steam tower dia ~115 mm.  Everything else is estimated from the retailer photos."""
+import math
 
 def rbox(c, s, r=0.0, mat="white"):      # box, vertical edges rounded with radius r
     return dict(t="rbox", c=c, s=s, r=r, mat=mat)
@@ -8,125 +10,145 @@ def cyl(p0, p1, r, mat="stainless"):     # cylinder between two points
     return dict(t="cyl", p0=p0, p1=p1, r=r, mat=mat)
 def sph(c, r, mat="chrome"):
     return dict(t="sph", c=c, r=r, mat=mat)
-def decal(c, w, h, img, mat):            # flat textured quad facing -Y (front)
-    return dict(t="decal", c=c, w=w, h=h, img=img, mat=mat)
-def disc(c, r, img, mat):                # textured disc facing -Y
-    return dict(t="disc", c=c, r=r, img=img, mat=mat)
+def disc(c, r, n, up, img, mat):         # textured disc, normal n, texture-up vector
+    return dict(t="disc", c=c, r=r, n=n, up=up, img=img, mat=mat)
+def tube(pts, r, mat="chrome"):          # bent tube = cylinders + ball joints
+    out = []
+    for a, b in zip(pts[:-1], pts[1:]): out.append(cyl(a, b, r, mat))
+    for p in pts[1:-1]: out.append(sph(p, r, mat))
+    return out
 
-TX = 125.0          # tower x offset
-PF = (0.0, -55.0)   # group head axis (x, y)
+BW, BD = 370.0, 340.0            # base footprint
+GR = (-120.0, 25.0)              # grinder tower axis
+GC = (-120.0, -52.0)             # grinder chute / dosing cup axis
+BG = (10.0, -45.0)               # brew group axis
+ST = (125.0, 31.0)               # steam tower axis
+TK = (0.0, 124.0)                # water tank centre
+HD = (0.5, -0.866)               # portafilter handle direction (30 deg to the right of straight-out)
+DN = (0.0, -0.866, 0.5)          # display normal (60 deg tilt)
+DC = (10.0, -14.0, 376.0)        # display centre
+
+def along(o, d, s, z): return (o[0] + d[0] * s, o[1] + d[1] * s, z)
+
+# swan-neck steam wand: up from the tower lid, over, and down in front
+_w0, _w1 = (ST[0], ST[1] + 14, 0), (100.0, -76.0, 0)
+_arc = [(_w0[0] + (_w1[0] - _w0[0]) * (0.5 - 0.5 * math.cos(a)), _w0[1] + (_w1[1] - _w0[1]) * (0.5 - 0.5 * math.cos(a)), 362 + 44 * math.sin(a))
+        for a in [math.pi * i / 12 for i in range(13)]]
+WAND = [(_w0[0], _w0[1], 324)] + _arc + [(100.0, -76.0, 152)]
+
+_ribs = [rbox((0, 0, 4.5 + 8 * i), (BW, BD, 5), 42, "white") for i in range(5)]
 
 PARTS = [
- dict(name="Chassis", explode=(0, 0, 0), order=0, heavy=1.0, prims=[
-    rbox((0, 0, 4), (370, 370, 8), 28, "dark_metal"),
-    rbox((0, 92.5, 32), (370, 185, 48), 28, "white"),
-    cyl((-150, -150, -6), (-150, -150, 0), 14, "rubber"), cyl((150, -150, -6), (150, -150, 0), 14, "rubber"),
-    cyl((-150, 150, -6), (-150, 150, 0), 14, "rubber"),  cyl((150, 150, -6), (150, 150, 0), 14, "rubber"),
+ dict(name="Base", explode=(0, 0, 0), order=0, heavy=1.0, prims=[
+    rbox((0, 0, 21), (BW - 7, BD - 7, 42), 39, "white"), *_ribs,
+    rbox((0, 0, 41.5), (BW, BD, 5), 42, "white"),
+    cyl((-150, -135, -5), (-150, -135, 0), 13, "rubber"), cyl((150, -135, -5), (150, -135, 0), 13, "rubber"),
+    cyl((-150, 135, -5), (-150, 135, 0), 13, "rubber"),  cyl((150, 135, -5), (150, 135, 0), 13, "rubber"),
+    cyl((BG[0], 38, 44), (BG[0], 38, 216), 40, "white"),            # brew column (fixed to the base)
  ]),
- dict(name="DripTray", explode=(0, -170, 0), order=1, heavy=0.7, prims=[
-    rbox((0, -93, 32), (370, 184, 48), 28, "white"),
-    decal((0, -185.25, 32), 78, 13, "logo", "logo"),
+ dict(name="DripGrate", explode=(0, -160, 14), order=1, heavy=0.4, prims=[
+    rbox((52, -91, 45.5), (248, 140, 3), 18, "grate"),
  ]),
- dict(name="DripGrate", explode=(0, -170, 30), order=2, heavy=0.4, prims=[
-    rbox((0, -93, 57.5), (352, 166, 3), 20, "grate"),
+ dict(name="Scales", explode=(0, -160, 58), order=2, heavy=0.25, prims=[
+    cyl((BG[0], -62, 47), (BG[0], -62, 55), 41, "black"), cyl((BG[0], -62, 55), (BG[0], -62, 56), 37, "scale_top"),
+    cyl((GC[0], GC[1], 44), (GC[0], GC[1], 50), 33, "black"),
  ]),
- dict(name="ScalePlates", explode=(0, -170, 55), order=3, heavy=0.25, prims=[
-    rbox((-TX, -72, 60.5), (98, 98, 3), 14, "stainless"),
-    rbox((0, -72, 60.5), (104, 104, 3), 14, "stainless"),
+ dict(name="DosingCup", explode=(0, -125, 0), order=3, heavy=0.25, prims=[
+    cyl((GC[0], GC[1], 50), (GC[0], GC[1], 112), 27, "white"),
+    cyl((GC[0], GC[1], 112), (GC[0], GC[1], 116), 30, "chrome"),
  ]),
- dict(name="Portafilter", explode=(0, -90, 40), order=4, heavy=0.5, prims=[
-    cyl((PF[0], PF[1], 152), (PF[0], PF[1], 182), 35, "stainless"),
-    rbox((PF[0], PF[1], 145), (34, 22, 14), 6, "stainless"),
-    cyl((-9, PF[1], 128), (-9, PF[1], 139), 4.5, "stainless"), cyl((9, PF[1], 128), (9, PF[1], 139), 4.5, "stainless"),
-    cyl((0, -86, 168), (0, -108, 165), 9, "chrome"),
-    cyl((0, -108, 165), (0, -212, 151), 12.5, "walnut"),
-    cyl((0, -212, 151), (0, -216, 150.5), 12.5, "chrome"),
+ dict(name="Portafilter", explode=(55, -105, -22), order=4, heavy=0.5, prims=[
+    cyl((BG[0], BG[1], 170), (BG[0], BG[1], 197), 36, "chrome"),
+    rbox((BG[0], BG[1], 163), (30, 20, 14), 6, "chrome"),
+    cyl((BG[0] - 8, BG[1], 148), (BG[0] - 8, BG[1], 157), 4.2, "chrome"), cyl((BG[0] + 8, BG[1], 148), (BG[0] + 8, BG[1], 157), 4.2, "chrome"),
+    cyl(along(BG, HD, 34, 186), along(BG, HD, 58, 184), 8.5, "chrome"),
+    cyl(along(BG, HD, 58, 184), along(BG, HD, 66, 183.5), 12.5, "chrome"),
+    cyl(along(BG, HD, 66, 183.5), along(BG, HD, 158, 176), 14, "walnut"),
+    sph(along(BG, HD, 158, 176), 14, "walnut"),
  ]),
- dict(name="Frame", explode=(0, 0, 110), order=5, heavy=0.8, prims=[
-    rbox((0, 10, 205), (316, 4, 290), 0, "dark_metal"),
-    rbox((-TX, -50, 209), (98, 104, 4), 16, "dark_metal"),
-    rbox((0, -52, 209), (108, 108, 4), 16, "dark_metal"),
-    rbox((TX, -50, 209), (98, 104, 4), 16, "dark_metal"),
+ dict(name="GrinderMotor_Burrs", explode=(0, 0, 0), order=4.5, heavy=0.7, prims=[
+    cyl((GR[0], GR[1], 46), (GR[0], GR[1], 170), 36, "motor"),
+    cyl((GR[0], GR[1], 170), (GR[0], GR[1], 180), 30, "dark_metal"),
+    cyl((GR[0], GR[1], 180), (GR[0], GR[1], 212), 24, "brass"),
+    cyl((GR[0], GR[1], 212), (GR[0], GR[1], 240), 19, "stainless"),
  ]),
- dict(name="BrewBoiler_Group", explode=(0, 0, 110), order=6, heavy=0.8, prims=[
-    cyl((PF[0], PF[1], 182.5), (PF[0], PF[1], 207), 38, "stainless"),
-    cyl((PF[0], PF[1], 213), (PF[0], PF[1], 305), 36, "boiler"),
-    cyl((PF[0], PF[1], 305), (PF[0], PF[1], 311), 30, "brass"),
-    cyl((14, PF[1], 311), (14, PF[1], 326), 5, "brass"),
-    cyl((14, PF[1], 326), (14, 6, 326), 3, "copper"), sph((14, PF[1], 326), 3, "copper"),
+ dict(name="SteamBoiler", explode=(0, 0, 0), order=4.7, heavy=0.8, prims=[
+    cyl((ST[0], ST[1], 50), (ST[0], ST[1], 235), 39, "boiler"),
+    cyl((ST[0], ST[1], 235), (ST[0], ST[1], 243), 31, "brass"),
+    cyl((ST[0] + 12, ST[1], 243), (ST[0] + 12, ST[1], 268), 5, "brass"),
+    cyl((ST[0] - 14, ST[1] + 6, 243), (ST[0] - 14, ST[1] + 6, 290), 3, "copper"),
  ]),
- dict(name="Grinder", explode=(0, 0, 110), order=6.5, heavy=0.7, prims=[
-    cyl((-TX, -55, 181), (-TX, -55, 207), 17, "black"),
-    cyl((-TX, -50, 213), (-TX, -50, 292), 33, "motor"),
-    cyl((-TX, -50, 292), (-TX, -50, 300), 26, "dark_metal"),
-    cyl((-TX, -50, 300), (-TX, -50, 322), 24, "brass"),
-    cyl((-TX, -50, 322), (-TX, -50, 340), 19, "stainless"),
+ dict(name="BrewBoiler_Group", explode=(0, 0, 85), order=5, heavy=0.8, prims=[
+    cyl((BG[0], BG[1], 197.5), (BG[0], BG[1], 217), 41, "chrome"),
+    cyl((BG[0], BG[1], 204), (BG[0], BG[1], 210), 42.5, "stainless"),
+    cyl((BG[0], BG[1], 219), (BG[0], BG[1], 292), 32, "boiler"),
+    cyl((BG[0], BG[1], 292), (BG[0], BG[1], 299), 26, "brass"),
+    cyl((BG[0] + 12, BG[1], 299), (BG[0] + 12, BG[1], 306), 5, "brass"),
  ]),
- dict(name="SteamBoiler_Pump", explode=(0, 0, 110), order=7, heavy=0.8, prims=[
-    cyl((TX, 66, 90), (TX, 66, 200), 42, "boiler"),
-    cyl((TX, 66, 200), (TX, 66, 207), 34, "brass"),
-    cyl((TX - 14, 66, 207), (TX - 14, 66, 228), 5, "brass"),
-    cyl((TX, 40, 228), (TX, -50, 228), 3, "copper"), cyl((TX - 14, 66, 228), (TX, 40, 228), 3, "copper"),
-    sph((TX, 40, 228), 3, "copper"), sph((TX - 14, 66, 228), 3, "copper"),
-    cyl((-150, 66, 95), (-70, 66, 95), 22, "black"),
-    cyl((-70, 66, 95), (-40, 66, 95), 14, "brass"),
-    rbox((0, 16, 300), (86, 3, 86), 0, "pcb"),
+ dict(name="WaterTankBase", explode=(0, 150, 0), order=6, heavy=0.7, prims=[
+    rbox((TK[0], TK[1], 99), (300, 84, 110), 42, "white"),
  ]),
- dict(name="SteamWand", explode=(115, -30, 200), order=8, heavy=0.3, prims=[
-    sph((TX, -72, 199), 10, "chrome"),
-    cyl((TX, -72, 199), (TX + 16, -96, 128), 4.5, "chrome"),
-    sph((TX + 16, -96, 128), 4.5, "chrome"),
-    cyl((TX + 16, -96, 128), (TX + 16, -99, 84), 4.5, "chrome"),
-    cyl((TX + 16, -99, 84), (TX + 16, -99.6, 74), 5.8, "chrome"),
-    cyl((TX + 11.5, -89.2, 148), (TX + 14.6, -93.9, 134), 6.5, "rubber"),
+ dict(name="WaterTank", explode=(0, 150, 125), order=7, heavy=0.6, prims=[
+    rbox((TK[0], TK[1], 240), (296, 80, 172), 40, "ribbed_clear"),
  ]),
- dict(name="WaterTank", explode=(0, 170, 60), order=9, heavy=0.6, prims=[
-    rbox((0, 157, 196), (330, 52, 272), 22, "smoked"),
-    rbox((0, 157, 335), (334, 56, 8), 24, "black"),
+ dict(name="TankLid", explode=(0, 150, 205), order=8, heavy=0.3, prims=[
+    rbox((TK[0], TK[1], 330), (300, 84, 8), 42, "white"),
  ]),
- dict(name="Housing", explode=(0, 0, 330), order=10, heavy=1.0, prims=[
-    rbox((0, 67.5, 208), (370, 125, 304), 28, "white"),
-    rbox((-TX, -50, 282.5), (110, 120, 155), 22, "white"),
-    rbox((0, -52, 282.5), (120, 124, 155), 22, "white"),
-    rbox((TX, -50, 282.5), (110, 120, 155), 22, "white"),
+ dict(name="GrinderShell", explode=(0, 0, 205), order=9, heavy=0.8, prims=[
+    cyl((GR[0], GR[1], 44), (GR[0], GR[1], 252), 50, "white"),
+    rbox((GC[0], -30, 226), (30, 40, 26), 8, "white"),
+    cyl((GC[0], GC[1], 150), (GC[0], GC[1], 232), 17.5, "chrome"),
+    cyl((GC[0], GC[1], 146), (GC[0], GC[1], 150), 21, "chrome"),
+    cyl((GC[0], GC[1], 232), (GC[0], GC[1], 240), 20, "white"),
  ]),
- dict(name="Display", explode=(0, -95, 330), order=11, heavy=0.3, prims=[
-    cyl((0, -113.5, 300), (0, -118, 300), 37, "black_gloss"),
-    disc((0, -118.2, 300), 31.5, "screen", "screen"),
+ dict(name="SteamShell", explode=(0, 0, 235), order=10, heavy=0.9, prims=[
+    cyl((ST[0], ST[1], 44), (ST[0], ST[1], 318), 51, "white"),
  ]),
- dict(name="Knobs", explode=(0, -70, 330), order=11.5, heavy=0.25, prims=[
-    cyl((-TX, -109.5, 300), (-TX, -113, 300), 25, "stainless"),
-    cyl((-TX, -113, 300), (-TX, -128, 300), 22, "walnut"),
-    cyl((-TX, -128, 300), (-TX, -130, 300), 15, "stainless"),
-    cyl((TX, -109.5, 300), (TX, -113, 300), 25, "stainless"),
-    cyl((TX, -113, 300), (TX, -128, 300), 22, "walnut"),
-    cyl((TX, -128, 300), (TX, -130, 300), 15, "stainless"),
+ dict(name="BrewHead", explode=(0, 0, 215), order=11, heavy=1.0, prims=[
+    rbox((BG[0], -20, 263), (114, 156, 94), 57, "white"),
+    cyl((BG[0], -96.5, 290), (BG[0], -98.6, 290), 2.0, "led"), cyl((BG[0], -96.5, 280), (BG[0], -98.6, 280), 2.0, "led"),
+    cyl((BG[0], -96.5, 270), (BG[0], -98.6, 270), 2.0, "led"), rbox((BG[0], -97.6, 256), (4, 2, 9), 0, "led"),
  ]),
- dict(name="CupTray", explode=(0, 0, 400), order=12, heavy=0.4, prims=[
-    rbox((40, 67, 361.5), (250, 100, 3), 16, "grate"),
+ dict(name="HeadCap", explode=(0, 0, 275), order=12, heavy=0.4, prims=[
+    rbox((BG[0], -20, 314), (118, 160, 8), 59, "white"),
+    rbox((BG[0] - 52, -78, 309), (10, 14, 14), 3, "white"),
  ]),
- dict(name="Hopper", explode=(0, 0, 400), order=13, heavy=0.4, prims=[
-    cyl((-TX, -50, 360), (-TX, -50, 364), 49, "black"),
-    cyl((-TX, -50, 364), (-TX, -50, 408), 46, "smoked"),
-    cyl((-TX, -50, 364.5), (-TX, -50, 386), 42, "beans"),
+ dict(name="Display", explode=(0, -40, 335), order=13, heavy=0.35, prims=[
+    cyl((DC[0], -4, 316), (DC[0], -7, 366), 13, "white"),
+    cyl((DC[0] - DN[0] * 9, DC[1] - DN[1] * 9, DC[2] - DN[2] * 9), (DC[0] + DN[0] * 8, DC[1] + DN[1] * 8, DC[2] + DN[2] * 8), 37, "black_gloss"),
+    disc((DC[0] + DN[0] * 8.3, DC[1] + DN[1] * 8.3, DC[2] + DN[2] * 8.3), 33, DN, (0, 0.5, 0.866), "screen", "screen"),
  ]),
- dict(name="HopperLid", explode=(0, 0, 455), order=14, heavy=0.2, prims=[
-    cyl((-TX, -50, 408), (-TX, -50, 413), 47.5, "black"),
-    cyl((-TX, -50, 413), (-TX, -50, 415), 14, "walnut"),
+ dict(name="SteamLid", explode=(0, 0, 300), order=14, heavy=0.3, prims=[
+    cyl((ST[0], ST[1], 318), (ST[0], ST[1], 326), 52.5, "white"),
+    rbox((ST[0] + 50, ST[1] - 22, 320), (14, 12, 12), 3, "white"),
+ ]),
+ dict(name="SteamWand", explode=(45, -25, 345), order=15, heavy=0.35, prims=[
+    *tube(WAND, 5.0, "chrome"),
+    cyl((ST[0], ST[1] + 14, 326), (ST[0], ST[1] + 14, 334), 9, "chrome"),
+    cyl((100, -76, 152), (100, -76, 108), 8.5, "chrome"), cyl((100, -76, 108), (100, -76, 99), 5.5, "chrome"),
+ ]),
+ dict(name="Hopper", explode=(0, 0, 335), order=16, heavy=0.4, prims=[
+    cyl((GR[0], GR[1], 252), (GR[0], GR[1], 256), 50, "black"),
+    cyl((GR[0], GR[1], 256), (GR[0], GR[1], 334), 49, "clear"),
+    cyl((GR[0], GR[1], 256.5), (GR[0], GR[1], 296), 45.5, "beans"),
+ ]),
+ dict(name="HopperLid", explode=(0, 0, 395), order=17, heavy=0.2, prims=[
+    cyl((GR[0], GR[1], 334), (GR[0], GR[1], 343), 50.5, "black"),
  ]),
 ]
 
 # name -> (base RGB, metallic, roughness, alpha)  -- used for 3dm / fallback
 MATS = {
- "white": ((0.86, 0.86, 0.84), 0.0, 0.42, 1), "stainless": ((0.74, 0.74, 0.75), 1.0, 0.28, 1),
+ "white": ((0.74, 0.74, 0.725), 0.0, 0.42, 1), "stainless": ((0.74, 0.74, 0.75), 1.0, 0.28, 1),
  "chrome": ((0.9, 0.9, 0.9), 1.0, 0.07, 1), "grate": ((0.7, 0.7, 0.71), 1.0, 0.3, 1),
  "dark_metal": ((0.05, 0.05, 0.055), 1.0, 0.45, 1), "black": ((0.015, 0.015, 0.016), 0.0, 0.35, 1),
  "black_gloss": ((0.01, 0.01, 0.01), 0.0, 0.06, 1), "rubber": ((0.02, 0.02, 0.02), 0.0, 0.8, 1),
- "walnut": ((0.23, 0.11, 0.05), 0.0, 0.45, 1), "smoked": ((0.05, 0.045, 0.04), 0.0, 0.04, 0.38),
+ "walnut": ((0.17, 0.075, 0.03), 0.0, 0.45, 1), "clear": ((0.6, 0.6, 0.6), 0.0, 0.04, 0.2),
+ "ribbed_clear": ((0.6, 0.6, 0.6), 0.0, 0.08, 0.22), "scale_top": ((0.03, 0.03, 0.03), 0.6, 0.4, 1),
  "brass": ((0.78, 0.57, 0.22), 1.0, 0.3, 1), "copper": ((0.85, 0.45, 0.28), 1.0, 0.25, 1),
  "boiler": ((0.72, 0.72, 0.73), 1.0, 0.2, 1), "motor": ((0.03, 0.03, 0.035), 0.6, 0.4, 1),
- "pcb": ((0.02, 0.12, 0.06), 0.0, 0.5, 1), "beans": ((0.09, 0.04, 0.02), 0.0, 0.6, 1),
- "logo": ((0.2, 0.2, 0.2), 0.0, 0.4, 1), "screen": ((0.0, 0.0, 0.0), 0.0, 0.1, 1),
+ "beans": ((0.09, 0.04, 0.02), 0.0, 0.6, 1), "led": ((0.9, 0.9, 0.9), 0.0, 0.3, 1),
+ "screen": ((0.0, 0.0, 0.0), 0.0, 0.1, 1),
 }
 FPS = 30
 FRAMES = 600

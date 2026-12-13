@@ -7,9 +7,9 @@ No AI image/video generation and no photo warping is used.
 | File | Content |
 |---|---|
 | `Product_Film.mp4` | 20 s, 1080x1920, 30 fps, H.264 + AAC 48 kHz stereo |
-| `Product_Animation.blend` | Blender 5.x project: 16 parts, PBR materials, packed textures, studio lights, camera, all keyframes |
+| `Product_Animation.blend` | Blender 5.x project: 20 parts, PBR materials, packed textures, studio lights, camera, all keyframes |
 | `Product_Model.glb` | glTF binary: parts, PBR materials, textures, explode/assemble animation (one clip) |
-| `Product_Model.3dm` | Rhino 7+ file, mm units, 67 closed solids on 16 part layers |
+| `Product_Model.3dm` | Rhino 7+ file, mm units, closed solids, one layer per part (20 layers) |
 | `Product_Keyframes.jpg` | 12-frame storyboard contact sheet |
 | `soundtrack.wav` | original synthesized music + SFX |
 
@@ -35,7 +35,9 @@ The render script skips frames that already exist, so several workers can share 
   world node `amber` drives the background colour; collection `FX_Wireframe` holds the wire twins of every part.
 
 ## Accuracy notes
-Official figures used: envelope 370 x 370 x 415 mm, 58 mm portafilter, dual boilers (350 ml / 550 ml), 38 mm conical burrs,
-round touch display, three-tower layout (grinder / brew group / steam), white body with wooden accents.
-The retailer page could not be downloaded (bot protection), so **all other dimensions, radii, part proportions, internal
-components, the display UI and the wordmark typography are estimates / original artwork**, not traced from photos.
+Built from the retailer product photos (white Gen 2) plus official figures: envelope 370 x 370 x 415 mm, 70 mm (2.76 in)
+round display tilted 60 deg, 58 mm portafilter, dual boilers, 2 L rear water tank, dual scales, three-tower layout
+(grinder / brew group / steam) on a ribbed base.  **Estimated from photos (not measured):** tower diameters and positions,
+base depth (340 mm) and rib count, tank / hopper heights, wand curve, portafilter handle length and angle, all radii.
+**Illustrative, not real:** internal components (boilers, motor, burrs) and the display UI graphic.  No wordmark is placed
+on the body because none is legible in the photos; the 1.5 s end hold leaves room to add the logo in post.

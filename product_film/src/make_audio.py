@@ -99,7 +99,7 @@ def wood_knock():
 def plastic_tick():
     n = int(0.2 * SR); x = np.arange(n) / SR
     return (np.sin(2 * np.pi * 1700 * x) * np.exp(-x / 0.008) + filt(rng.standard_normal(n), lo=2500) * np.exp(-x / 0.003)) * 1.4
-SOFT = {"Portafilter": wood_knock, "Knobs": wood_knock, "Hopper": plastic_tick, "HopperLid": plastic_tick, "WaterTank": plastic_tick, "Display": plastic_tick}
+SOFT = {"Portafilter": wood_knock, "Hopper": plastic_tick, "HopperLid": plastic_tick, "WaterTank": plastic_tick, "TankLid": plastic_tick, "Display": plastic_tick, "DosingCup": plastic_tick, "Scales": plastic_tick}
 for i, c in enumerate(T["clicks"]):
     s = SOFT[c["part"]]() if c["part"] in SOFT else metal_click(c["heavy"])
     add(s, c["frame"] / FPS - 0.004, ((i * 53) % 9 - 4) / 6, 0.055 + 0.07 * c["heavy"])
