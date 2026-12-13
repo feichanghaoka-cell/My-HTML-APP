@@ -160,9 +160,9 @@ L(t, mixf, cr.inputs[0]); L(t, cr.outputs[0], b.inputs["Base Color"]); bump_from
 # textured: display + logo
 IMG = {k: bpy.data.images.load(os.path.join(ASSETS, k + ".png")) for k in ("screen",)}
 for im in IMG.values(): im.pack()
-m, t, b = make_mat("screen", (0, 0, 0), 0.0, 0.08, **{"Coat Weight": 1.0, "Coat Roughness": 0.02})
+m, t, b = make_mat("screen", (0, 0, 0), 0.0, 0.12, **{"Specular IOR Level": 0.15})
 tx = t.nodes.new("ShaderNodeTexImage"); tx.image = IMG["screen"]
-L(t, tx.outputs["Color"], b.inputs["Emission Color"]); b.inputs["Emission Strength"].default_value = 2.2
+L(t, tx.outputs["Color"], b.inputs["Emission Color"]); b.inputs["Emission Strength"].default_value = 4.0
 SCREEN_BSDF = b
 # wire material
 wm = bpy.data.materials.new("FX_wire"); wm.use_nodes = True; t = wm.node_tree; t.nodes.clear()
@@ -271,7 +271,7 @@ for fc in fcurves_of(FX_CTRL):
     for kp in fc.keyframe_points: kp.interpolation = "SINE"; kp.easing = "EASE_IN_OUT"
 timings["sweep"] = dict(up=[S3 + 12, S3 + 68], down=[S5 + 30, S5 + 86])
 # display dims slightly then comes back for the hero
-SCREEN_BSDF.inputs["Emission Strength"].default_value = 2.2
+SCREEN_BSDF.inputs["Emission Strength"].default_value = 4.0
 
 # ------------------------------------------------------------------ camera
 cam_d = bpy.data.cameras.new("Camera"); cam = bpy.data.objects.new("Camera", cam_d); col_rig.objects.link(cam); scene.camera = cam
